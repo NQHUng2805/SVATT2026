@@ -1,0 +1,127 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Build BOF",
+            "type": "shell",
+            "command": "make",
+            "args": ["all"],
+            "group": {
+                "kind": "build",
+                "isDefault": true   
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "clear": true
+            },
+            "problemMatcher": {
+                "owner": "cpp",
+                "fileLocation": ["relative", "${workspaceFolder}"],
+                "pattern": {
+                    "regexp": "^(.*):(\\d+):(\\d+):\\s+(warning|error):\\s+(.*)$",
+                    "file": 1,
+                    "line": 2,
+                    "column": 3,
+                    "severity": 4,
+                    "message": 5
+                }
+            }
+        },
+        {
+            // ── Build debug .o ────────────────────────────────────────────────
+            "label": "Build BOF (debug)",
+            "type": "shell",
+            "command": "make",
+            "args": ["debug"],
+            "group": "build",
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "clear": true
+            },
+            "problemMatcher": "$gcc"
+        },
+        {
+            // ── Verify output .o ──────────────────────────────────────────────
+            "label": "Verify .o",
+            "type": "shell",
+            "command": "make",
+            "args": ["verify"],
+            "group": "test",
+            "dependsOn": "Build BOF",
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Clean",
+            "type": "shell",
+            "command": "make",
+            "args": ["clean"],
+            "group": "build",
+            "presentation": {
+                "reveal": "silent",
+                "panel": "shared"
+            },
+            "problemMatcher": []
+        },
+        {
+            // ── Deploy to Havoc ───────────────────────────────────────────────
+            "label": "Deploy to Havoc",
+            "type": "shell",
+            "command": "bash",
+            "args": [
+                "-c",
+                "HAVOC_DIR=${HAVOC_MODULES_DIR:-$HOME/havoc/data/implants/Demon/Modules} && mkdir -p \"$HAVOC_DIR\" && cp build/datacollect.x64.o \"$HAVOC_DIR/\" && cp scripts/datacollect.py \"$HAVOC_DIR/\" && echo \"[+] Deployed to $HAVOC_DIR\""
+            ],
+            "dependsOn": "Build BOF",
+            "group": "none",
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Build & Deploy",
+            "dependsOn": ["Build BOF", "Deploy to Havoc"],
+            "dependsOrder": "sequence",
+            "group": "none",
+            "problemMatcher": []
+        },
+        {
+            "label": "Disassemble go()",
+            "type": "shell",
+            "command": "x86_64-w64-mingw32-objdump",
+            "args": [
+                "-d", "-M", "intel",
+                "build/datacollect.x64.o"
+            ],
+            "group": "test",
+            "presentation": {
+                "reveal": "always",
+                "panel": "new"
+            },
+            "problemMatcher": []
+        },
+        {
+            // ── Show Symbols ──────────────────────────────────────────────────
+            "label": "Show Symbols",
+            "type": "shell",
+            "command": "bash",
+            "args": [
+                "-c",
+                "echo '=== Exported (T) ===' && x86_64-w64-mingw32-nm build/datacollect.x64.o | grep ' T ' && echo '' && echo '=== Undefined (U) - check for bare CRT ===' && x86_64-w64-mingw32-nm build/datacollect.x64.o | grep ' U '"
+            ],
+            "group": "test",
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            },
+            "problemMatcher": []
+        }
+    ]
+}
